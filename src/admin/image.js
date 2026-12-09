@@ -1,4 +1,4 @@
-// Crop to centered square, resize to 400px, export JPEG data URL (~30-60KB) to stay under the API body limit
+// Crop to centered square, resize to 400px, return a JPEG File (~30-60KB) ready to upload as multipart
 export function compressImage(file, size = 400, quality = 0.82) {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) return reject(new Error('Please choose an image file'))
@@ -10,7 +10,7 @@ export function compressImage(file, size = 400, quality = 0.82) {
       const c = document.createElement('canvas'); c.width = c.height = size
       c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size)
       URL.revokeObjectURL(url)
-      resolve(c.toDataURL('image/jpeg', quality))
+      c.toBlob((blob) => (blob ? resolve(new File([blob], 'profile.jpg', { type: 'image/jpeg' })) : reject(new Error('Could not process image'))), 'image/jpeg', quality)
     }
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read this image')) }
     img.src = url

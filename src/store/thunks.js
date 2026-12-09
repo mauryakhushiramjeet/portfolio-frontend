@@ -22,7 +22,17 @@ export const login = make('admin/login', async (body) => {
   setToken(token)
   return token
 })
-export const updateProfile = make('admin/updateProfile', (body) => http.put('/api/admin/profile', body))
+// arg: { body, file? }. A new photo goes in the same multipart request; otherwise plain JSON.
+export const updateProfile = make('admin/updateProfile', ({ body, file }) => {
+  if (!file) return http.put('/api/admin/profile', body)
+  const fd = new FormData()
+  Object.entries(body).forEach(([k, v]) => {
+    if (Array.isArray(v)) v.forEach((x) => fd.append(k, x)) // repeat field per item (about)
+    else if (v !== undefined && v !== null) fd.append(k, v)
+  })
+  fd.append('image', file)
+  return http.put('/api/admin/profile', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 })
+})
 export const fetchMessages = make('admin/messages', () => http.get('/api/admin/messages'))
 
 // resource: skills | services | projects | experience
@@ -31,3 +41,6 @@ export const createItem = make('admin/create', async ({ resource, body }) => ({ 
 // PUT replaces the whole item: pass every required field
 export const updateItem = make('admin/update', async ({ resource, id, body }) => ({ resource, item: await http.put(`/api/admin/${resource}/${id}`, body) }))
 export const deleteItem = make('admin/delete', async ({ resource, id }) => { await http.delete(`/api/admin/${resource}/${id}`); return { resource, id } })
+
+// Remove the profile photo
+export const removeProfileImage = make('admin/removeImage', () => http.delete('/api/admin/profile/image'))

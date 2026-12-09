@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
 import { useDispatch, useSelector } from 'react-redux'
-import { fetchPublic, updateProfile } from '../store/thunks'
+import { fetchPublic, updateProfile, removeProfileImage } from '../store/thunks'
 import { profile as fallback } from '../data'
 import { useFormik } from 'formik'
 import { profileFields, toForm, toBody, makeValidate } from './config'
@@ -20,10 +20,15 @@ export default function ProfileEditor() {
     onSubmit: async (values, { setSubmitting }) => {
       setErrs({})
       const body = toBody(profileFields, values)
-      const r = await dispatch(updateProfile(body))
+      const file = values.image instanceof File ? values.image : null
+      const removed = !file && !values.image && !!(data || fallback).image
+      if (removed) {
+        const d = await dispatch(removeProfileImage())
+        if (d.error) { setSubmitting(false); return toast(d.payload?.message || 'Could not remove photo', 'err') }
+      }
+      const r = await dispatch(updateProfile({ body, file, removed }))
       setSubmitting(false)
       if (r.error) { setErrs(detailMap(r.payload?.details)); return toast(r.payload?.message || 'Failed', 'err') }
-      if (body.image && !r.payload?.image) return toast('Saved, but the server did not store the photo (backend needs an image field)', 'err')
       toast('Profile saved')
     },
   })

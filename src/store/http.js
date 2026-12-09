@@ -4,8 +4,12 @@ export const TOKEN_KEY = 'admin_token'
 const get = () => { try { return localStorage.getItem(TOKEN_KEY) } catch { return null } }
 export const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY) } catch {} }
 
+export const BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+// image from API may be an absolute URL, a data/blob URL, or a server path like /uploads/me.jpg
+export const imgUrl = (src) => (!src || /^(https?:|data:|blob:)/.test(src) ? src : BASE + (src.startsWith('/') ? '' : '/') + src)
+
 const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000',
+  baseURL: BASE,
   headers: { 'Content-Type': 'application/json' },
   timeout: 15000,
 })

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useRef } from 'react'
+import { useRef, useEffect, useMemo } from 'react'
 import { CheckCircle2, AlertCircle, X, Loader2, Upload, Trash2 } from 'lucide-react'
 import Avatar from '../components/Avatar'
 import { compressImage } from './image'
@@ -38,6 +38,9 @@ export const Spinner = ({ size = 16 }) => <Loader2 size={size} className="animat
 function ImageField({ f, value, onChange, error, name }) {
   const ref = useRef(null)
   const [err, setErr] = useState('')
+  // a newly chosen File is previewed through a temporary blob: URL; saved images are plain URLs
+  const preview = useMemo(() => (value instanceof File ? URL.createObjectURL(value) : value), [value])
+  useEffect(() => () => { if (preview?.startsWith?.('blob:')) URL.revokeObjectURL(preview) }, [preview])
   const pick = async (e) => {
     const file = e.target.files?.[0]; e.target.value = ''
     if (!file) return
@@ -47,7 +50,7 @@ function ImageField({ f, value, onChange, error, name }) {
     <div>
       <p className="mb-1.5 text-xs font-medium text-zinc-400">{f.label}</p>
       <div className="flex flex-wrap items-center gap-5 rounded-lg border border-line bg-ink p-4">
-        <Avatar src={value} name={name} className="h-20 w-20 shrink-0 text-xl" />
+        <Avatar src={preview} name={name} className="h-20 w-20 shrink-0 text-xl" />
         <div className="min-w-0">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => ref.current.click()} className={btnGhost}><Upload size={15} /> {value ? 'Change photo' : 'Upload photo'}</button>

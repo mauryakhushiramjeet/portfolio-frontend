@@ -77,6 +77,7 @@ export const toBody = (fields, form) =>
     const v = form[f.name]
     if (f.type === 'list') return [[f.name, v.split(',').map((s) => s.trim()).filter(Boolean)]]
     if (f.type === 'paragraphs') return [[f.name, v.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)]]
+    if (f.type === 'image') return [] // photo is sent as a file / removed via its own call
     if (f.type === 'number') return v === '' ? (f.required ? [[f.name, 0]] : []) : [[f.name, Number(v)]]
     return [[f.name, v]]
   }))
