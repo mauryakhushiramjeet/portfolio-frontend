@@ -19,9 +19,11 @@ export default function ProfileEditor() {
     validate: makeValidate(profileFields),
     onSubmit: async (values, { setSubmitting }) => {
       setErrs({})
-      const r = await dispatch(updateProfile(toBody(profileFields, values)))
+      const body = toBody(profileFields, values)
+      const r = await dispatch(updateProfile(body))
       setSubmitting(false)
       if (r.error) { setErrs(detailMap(r.payload?.details)); return toast(r.payload?.message || 'Failed', 'err') }
+      if (body.image && !r.payload?.image) return toast('Saved, but the server did not store the photo (backend needs an image field)', 'err')
       toast('Profile saved')
     },
   })

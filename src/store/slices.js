@@ -12,7 +12,7 @@ export const contentSlice = createSlice({
   extraReducers: (b) => b
     .addCase(t.fetchPublic.pending, (s, { meta }) => { s[meta.arg].status = 'loading' })
     .addCase(t.fetchPublic.fulfilled, (s, { payload }) => { Object.assign(s[payload.key], { data: payload.data, status: 'done', error: null }) })
-    .addCase(t.updateProfile.fulfilled, (s, { payload }) => { if (payload) Object.assign(s.profile, { data: payload, status: 'done' }) })
+    .addCase(t.updateProfile.fulfilled, (s, { payload, meta }) => { Object.assign(s.profile, { data: { ...meta.arg, ...payload }, status: 'done' }) })
     .addCase(t.fetchPublic.rejected, (s, { meta, payload }) => { Object.assign(s[meta.arg], { status: 'failed', error: payload?.message }) }),
 })
 

@@ -35,7 +35,7 @@ export const btnGhost = 'inline-flex items-center justify-center gap-2 rounded-l
 
 export const Spinner = ({ size = 16 }) => <Loader2 size={size} className="animate-spin" />
 
-function ImageField({ f, value, onChange, error }) {
+function ImageField({ f, value, onChange, error, name }) {
   const ref = useRef(null)
   const [err, setErr] = useState('')
   const pick = async (e) => {
@@ -47,7 +47,7 @@ function ImageField({ f, value, onChange, error }) {
     <div>
       <p className="mb-1.5 text-xs font-medium text-zinc-400">{f.label}</p>
       <div className="flex flex-wrap items-center gap-5 rounded-lg border border-line bg-ink p-4">
-        <Avatar src={value} name="Photo" className="h-20 w-20 shrink-0 text-xl" />
+        <Avatar src={value} name={name} className="h-20 w-20 shrink-0 text-xl" />
         <div className="min-w-0">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => ref.current.click()} className={btnGhost}><Upload size={15} /> {value ? 'Change photo' : 'Upload photo'}</button>
@@ -66,7 +66,7 @@ export function Field({ f, formik, serverError }) {
   const value = formik.values[f.name]
   const error = (formik.touched[f.name] && formik.errors[f.name]) || serverError
   const onChange = (v) => formik.setFieldValue(f.name, v)
-  if (f.type === 'image') return <ImageField f={f} value={value} onChange={onChange} error={error} />
+  if (f.type === 'image') return <ImageField f={f} value={value} onChange={onChange} error={error} name={formik.values.name} />
   const common = {
     id: f.name, name: f.name, placeholder: f.placeholder, maxLength: f.maxLength, value, onBlur: formik.handleBlur, onChange: (e) => onChange(e.target.value),
     className: `${inputCls} ${error ? '!border-red-500/70 focus:!ring-red-500/20' : ''}`,
