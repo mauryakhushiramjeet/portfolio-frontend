@@ -68,7 +68,7 @@ export function Field({ f, formik, serverError }) {
   const onChange = (v) => formik.setFieldValue(f.name, v)
   if (f.type === 'image') return <ImageField f={f} value={value} onChange={onChange} error={error} />
   const common = {
-    id: f.name, name: f.name, placeholder: f.placeholder, value, onBlur: formik.handleBlur, onChange: (e) => onChange(e.target.value),
+    id: f.name, name: f.name, placeholder: f.placeholder, maxLength: f.maxLength, value, onBlur: formik.handleBlur, onChange: (e) => onChange(e.target.value),
     className: `${inputCls} ${error ? '!border-red-500/70 focus:!ring-red-500/20' : ''}`,
   }
   return (
@@ -78,8 +78,8 @@ export function Field({ f, formik, serverError }) {
           {f.label}{f.required && <span className="text-accent"> *</span>}
         </label>
       )}
-      {f.type === 'textarea' && <textarea rows={3} {...common} />}
-      {f.type === 'paragraphs' && <textarea rows={6} {...common} />}
+      {f.type === 'textarea' && <textarea rows={3} {...common} className={`${common.className} resize-none`} />}
+      {f.type === 'paragraphs' && <textarea rows={6} {...common} className={`${common.className} resize-none`} />}
       {f.type === 'select' && <select {...common}>{f.options.map((o) => <option key={o}>{o}</option>)}</select>}
       {f.type === 'boolean' && (
         <label className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-ink px-3.5 py-3">

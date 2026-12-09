@@ -10,6 +10,7 @@ export const profile = {
   ],
   experienceYears: '1.3',
   email: 'you@example.com',
+  phone: '',
   github: 'https://github.com/yourname',
   linkedin: 'https://linkedin.com/in/yourname',
   available: true,

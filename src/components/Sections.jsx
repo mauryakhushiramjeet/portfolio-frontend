@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useFormik } from 'formik'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { Lock, ArrowUpRight, Github, Mail, CreditCard, Cpu, Radio, Layers } from 'lucide-react'
+import { Phone, Lock, ArrowUpRight, Github, Mail, CreditCard, Cpu, Radio, Layers } from 'lucide-react'
 import * as d from '../data'
 import { useDispatch, useSelector } from 'react-redux'
 import { useData } from '../api'
 import { sendContact } from '../store/thunks'
 import { Section, Reveal, Tag } from './ui'
 
+const LIMITS = { name: 100, email: 200, message: 5000 } // match backend validators
 const icons = { layers: Layers, card: CreditCard, radio: Radio, cpu: Cpu }
 
 export const About = () => {
@@ -102,34 +103,73 @@ export const Experience = () => {
 
 export const Contact = () => {
   const p = useData('profile', d.profile)
-  const [f, setF] = useState({ name: '', email: '', message: '' })
   const dispatch = useDispatch()
-  const { status: st, details } = useSelector((s) => s.contact)
-  const submit = async (e) => {
-    e.preventDefault()
-    const r = await dispatch(sendContact(f))
-    if (sendContact.fulfilled.match(r)) setF({ name: '', email: '', message: '' })
-  }
-  const input = 'w-full rounded-md border border-line bg-panel px-3 py-2.5 text-sm text-white outline-none transition focus:border-zinc-500'
+  const { status: st, error: apiError, details } = useSelector((s) => s.contact)
+  const formik = useFormik({
+    initialValues: { name: '', email: '', message: '' },
+    validate: (v) => {
+      const e = {}
+      const name = v.name.trim(), email = v.email.trim(), msg = v.message.trim()
+      if (!name) e.name = 'Name is required'
+      else if (name.length < 2) e.name = 'Name must be at least 2 characters'
+      else if (name.length > LIMITS.name) e.name = `Name must be at most ${LIMITS.name} characters`
+      if (!email) e.email = 'Email is required'
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) e.email = 'Enter a valid email address'
+      else if (email.length > LIMITS.email) e.email = `Email must be at most ${LIMITS.email} characters`
+      if (!msg) e.message = 'Message is required'
+      else if (msg.length < 10) e.message = 'Message must be at least 10 characters'
+      else if (msg.length > LIMITS.message) e.message = `Message must be at most ${LIMITS.message} characters`
+      return e
+    },
+    onSubmit: async (v, { resetForm }) => {
+      const r = await dispatch(sendContact({ name: v.name.trim(), email: v.email.trim(), message: v.message.trim() }))
+      if (sendContact.fulfilled.match(r)) resetForm()
+    },
+  })
+  const fieldErr = (n) => (formik.touched[n] && formik.errors[n]) || details.find((d) => d.field === n)?.message
+  const input = (n) => `w-full rounded-md border bg-panel px-3 py-2.5 text-sm text-white outline-none transition focus:border-zinc-500 ${fieldErr(n) ? 'border-red-500/70' : 'border-line'}`
+  const sending = formik.isSubmitting
   return (
     <Section id="contact" label="06 / Contact" title="Let's work together">
       <div className="grid gap-10 md:grid-cols-2">
         <Reveal>
           <p className="max-w-md text-lg text-zinc-400">Have a project in mind or want to talk? Send a message or email me directly.</p>
-          <a href={`mailto:${p.email}`} className="mt-8 inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-medium text-black transition hover:bg-zinc-200">
-            <Mail size={16} /> {p.email}
-          </a>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a href={`mailto:${p.email}`} className="inline-flex w-full min-w-0 items-center justify-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-medium text-black transition hover:bg-zinc-200 sm:w-auto">
+              <Mail size={16} className="shrink-0" /> <span className="min-w-0 break-all">{p.email}</span>
+            </a>
+            {p.phone && (
+              <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-line px-5 py-3 text-sm font-medium text-white transition hover:border-zinc-500 sm:w-auto">
+                <Phone size={16} className="shrink-0" /> {p.phone}
+              </a>
+            )}
+          </div>
         </Reveal>
         <Reveal i={1}>
-          <form onSubmit={submit} className="space-y-3">
-            <input required maxLength={100} className={input} placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-            <input required type="email" className={input} placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-            <textarea required maxLength={5000} rows={4} className={input} placeholder="Message" value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} />
-            <button disabled={st === 'sending'} className="rounded-md bg-white px-5 py-2.5 text-sm font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50">
-              {st === 'sending' ? 'Sending…' : 'Send message'}
+          <form onSubmit={formik.handleSubmit} noValidate className="space-y-4">
+            <div>
+              <label htmlFor="c-name" className="mb-1.5 block text-xs font-medium text-zinc-400">Name <span className="text-accent">*</span></label>
+              <input id="c-name" name="name" maxLength={LIMITS.name} autoComplete="name" className={input('name')} placeholder="Your name" value={formik.values.name} onChange={formik.handleChange} onBlur={formik.handleBlur} />
+              {fieldErr('name') && <p className="mt-1 text-xs text-red-400">{fieldErr('name')}</p>}
+            </div>
+            <div>
+              <label htmlFor="c-email" className="mb-1.5 block text-xs font-medium text-zinc-400">Email <span className="text-accent">*</span></label>
+              <input id="c-email" name="email" type="email" maxLength={LIMITS.email} autoComplete="email" className={input('email')} placeholder="you@example.com" value={formik.values.email} onChange={formik.handleChange} onBlur={formik.handleBlur} />
+              {fieldErr('email') && <p className="mt-1 text-xs text-red-400">{fieldErr('email')}</p>}
+            </div>
+            <div>
+              <label htmlFor="c-msg" className="mb-1.5 block text-xs font-medium text-zinc-400">Message <span className="text-accent">*</span></label>
+              <textarea id="c-msg" name="message" rows={5} maxLength={LIMITS.message} className={`${input('message')} resize-none`} placeholder="Tell me about your project…" value={formik.values.message} onChange={formik.handleChange} onBlur={formik.handleBlur} />
+              <div className="mt-1 flex justify-between gap-3 text-xs">
+                <span className="text-red-400">{fieldErr('message')}</span>
+                <span className="ml-auto font-mono text-zinc-600">{formik.values.message.length}/{LIMITS.message}</span>
+              </div>
+            </div>
+            <button disabled={sending} className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50">
+              {sending ? 'Sending…' : 'Send message'}
             </button>
-            {st === 'done' && <p className="text-sm text-emerald-500">Message sent. Thank you!</p>}
-            {st === 'error' && <p className="text-sm text-red-400">{details[0]?.message || 'Could not send. Please email me directly.'}</p>}
+            {st === 'done' && !formik.dirty && <p className="text-sm text-emerald-500">Message sent. Thank you, I'll get back to you soon!</p>}
+            {st === 'error' && !details.length && <p className="text-sm text-red-400">{apiError || 'Could not send. Please email me directly.'}</p>}
           </form>
         </Reveal>
       </div>

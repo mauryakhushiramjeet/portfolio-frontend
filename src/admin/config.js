@@ -55,6 +55,7 @@ export const profileFields = [
   { name: 'about', label: 'About', type: 'paragraphs', required: true, hint: 'Separate paragraphs with a blank line' },
   { name: 'experienceYears', label: 'Years of experience', type: 'number', required: true, step: '0.1' },
   { name: 'email', label: 'Email', type: 'email', required: true },
+  { name: 'phone', label: 'Phone number', type: 'tel', placeholder: '+91 98765 43210', maxLength: 30 },
   { name: 'github', label: 'GitHub URL', type: 'url', required: true },
   { name: 'linkedin', label: 'LinkedIn URL', type: 'url', required: true },
   { name: 'available', label: 'Available for new projects', type: 'boolean' },
@@ -90,6 +91,7 @@ export const makeValidate = (fields) => (values) => {
     if (f.required && !str) { errors[f.name] = `${f.label} is required`; continue }
     if (!str) continue
     if (f.type === 'email' && !/^\S+@\S+\.\S+$/.test(str)) errors[f.name] = 'Enter a valid email address'
+    else if (f.type === 'tel' && !/^[+\d][\d\s().-]{5,29}$/.test(str)) errors[f.name] = 'Enter a valid phone number'
     else if (f.type === 'url' && !/^https?:\/\/\S+\.\S+/.test(str)) errors[f.name] = 'Enter a valid URL starting with http(s)://'
     else if (f.type === 'number' && Number.isNaN(Number(str))) errors[f.name] = 'Enter a valid number'
   }
